@@ -11,7 +11,7 @@ const SCROLL_IDLE_MS = 3000;
 /**
  * Animated golden-sealed envelope that glows, opens, and lifts out the heartfelt
  * birthday letter with a gentle line-by-line reveal.
- * The 30-second reading timer begins only after the final paragraph finishes appearing,
+ * The 15-second reading timer begins only after the final paragraph finishes appearing,
  * and pauses auto-advance while the reader is actively scrolling on mobile/compact screens.
  */
 export default function BirthdayLetterReveal({ letterText, onComplete }) {

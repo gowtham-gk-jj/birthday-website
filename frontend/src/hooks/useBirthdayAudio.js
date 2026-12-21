@@ -13,7 +13,7 @@ export const PIRAI_EXCERPT_PLAN = {
   revealPeak: { start: 72.0, gain: 1.0, fadeMs: 380 },    // 01:12.0 -> soaring chorus climax on spotlight reveal
   letter: { start: null, gain: 0.34, fadeMs: 950 },       // Keeps playing smoothly, ducked softly while reading letter
   gift: { start: 187.2, gain: 0.96, fadeMs: 900 },        // 03:07.2 -> emotional chorus reprise swells as gift opens
-  celebration: { start: null, gain: 0.48, fadeMs: 1200 }, // Plays gently across the 30s celebration; fades out at exit
+  celebration: { start: null, gain: 0.48, fadeMs: 1200 }, // Plays gently across the 15s celebration; fades out at exit
 };
 
 /**
@@ -117,7 +117,7 @@ export const useBirthdayAudio = () => {
         audio.preload = 'auto';
         audio.loop = false;
         audio.volume = 0;
-        // If a long 30s message outlives the end of the file, smoothly restart the current excerpt
+        // If a 15s message outlives the end of the file, smoothly restart the current excerpt
         audio.addEventListener('ended', () => {
           if (!mountedRef.current || userMutedRef.current) return;
           const idx = decksRef.current.indexOf(audio);

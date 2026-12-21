@@ -21,7 +21,7 @@ export default function BirthdayCelebration({ onPrepareExit, onEnterComic, onRep
       });
     }
 
-    // Begin smooth music fade-out only during the final seconds of the 30s reading period
+    // Begin smooth music fade-out only during the final seconds of the 15s reading period
     const fadeTimer = window.setTimeout(
       () => onPrepareExit?.(),
       Math.max(0, totalDurationMs - EXIT_FADE_LEAD_MS)
