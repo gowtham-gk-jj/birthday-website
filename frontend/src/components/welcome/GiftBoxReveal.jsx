@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
+import { MESSAGE_READ_DURATION } from '../../utils/birthdayIntroDefaults';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
+
+const GIFT_CARD_ENTRANCE_MS = 650;
 
 const DEFAULT_GIFT_MESSAGE =
   'To someone who makes every memory special,\nmay your birthday be filled with endless love,\nhappiness and beautiful moments.';
@@ -17,40 +20,46 @@ export default function GiftBoxReveal({ message, onOpenSound, onComplete }) {
   const [step, setStep] = useState(reducedMotion ? 2 : 0);
 
   useEffect(() => {
-    if (reducedMotion) {
-      const done = window.setTimeout(() => onComplete?.(), 2600);
-      return () => window.clearTimeout(done);
+    if (step === 2) {
+      const entranceMs = reducedMotion ? 0 : GIFT_CARD_ENTRANCE_MS;
+      const tDone = window.setTimeout(
+        () => onComplete?.(),
+        entranceMs + MESSAGE_READ_DURATION
+      );
+      return () => window.clearTimeout(tDone);
     }
 
     const tOpen = window.setTimeout(() => {
       setStep(1);
       onOpenSound?.();
-      confetti({
-        particleCount: 65,
-        spread: 70,
-        origin: { y: 0.62 },
-        colors: ['#ffd700', '#ffb3d9', '#fff3b0', '#c4b5fd'],
-      });
+      if (!reducedMotion) {
+        confetti({
+          particleCount: 65,
+          spread: 70,
+          origin: { y: 0.62 },
+          colors: ['#ffd700', '#ffb3d9', '#fff3b0', '#c4b5fd'],
+        });
+      }
     }, 1400);
 
     const tMsg = window.setTimeout(() => setStep(2), 2050);
-    const tDone = window.setTimeout(() => onComplete?.(), 5800);
 
     return () => {
       window.clearTimeout(tOpen);
       window.clearTimeout(tMsg);
-      window.clearTimeout(tDone);
     };
-  }, [onOpenSound, onComplete, reducedMotion]);
+  }, [step, onOpenSound, onComplete, reducedMotion]);
 
   return (
     <div className="bw-gift-scene">
       {step >= 2 && (
         <motion.div
           className="bw-gift-message-card"
+          data-message-section="gift-message"
+          data-read-duration={MESSAGE_READ_DURATION}
           initial={reducedMotion ? false : { opacity: 0, y: 26, scale: 0.92 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: reducedMotion ? 0 : GIFT_CARD_ENTRANCE_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
         >
           <div style={{ fontSize: '1.3rem', marginBottom: 8 }} aria-hidden="true">
             🌸 ✨ 💛 ✨ 🌸

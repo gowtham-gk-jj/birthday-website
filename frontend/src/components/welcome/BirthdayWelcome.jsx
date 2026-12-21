@@ -7,7 +7,7 @@ import BirthdayReveal from './BirthdayReveal';
 import BirthdayLetterReveal from './BirthdayLetterReveal';
 import GiftBoxReveal from './GiftBoxReveal';
 import BirthdayCelebration from './BirthdayCelebration';
-import { mergeIntroStory } from '../../utils/birthdayIntroDefaults';
+import { MESSAGE_READ_DURATION, mergeIntroStory } from '../../utils/birthdayIntroDefaults';
 import { useBirthdayAudio } from '../../hooks/useBirthdayAudio';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 
@@ -45,11 +45,15 @@ export default function BirthdayWelcome({ book, onFinish }) {
   } = useBirthdayAudio();
 
   useEffect(() => {
-    if (stage !== 'intro') return undefined;
+    if (stage !== 'intro' || exiting) return undefined;
     setMusicStage('intro');
-    const t = window.setTimeout(() => setStage('nicknames'), reducedMotion ? 1000 : 2500);
+    const entranceMs = reducedMotion ? 0 : 650;
+    const t = window.setTimeout(
+      () => setStage('nicknames'),
+      entranceMs + MESSAGE_READ_DURATION
+    );
     return () => window.clearTimeout(t);
-  }, [stage, runKey, reducedMotion, setMusicStage]);
+  }, [stage, exiting, runKey, reducedMotion, setMusicStage]);
 
   const handleNicknameChange = useCallback(
     (idx) => {
@@ -104,6 +108,10 @@ export default function BirthdayWelcome({ book, onFinish }) {
     setStage('intro');
     setMusicStage('intro', { forceSeek: true });
   }, [setMusicStage]);
+
+  const handleCelebrationFadeOut = useCallback(() => {
+    stopMusic(4200);
+  }, [stopMusic]);
 
   const handleExitToCover = useCallback(() => {
     if (exiting) return;
@@ -179,10 +187,12 @@ export default function BirthdayWelcome({ book, onFinish }) {
           {stage === 'intro' && (
             <motion.div
               key={`intro-${runKey}`}
-              initial={{ opacity: 0, y: 18 }}
+              data-message-section="opening"
+              data-read-duration={MESSAGE_READ_DURATION}
+              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -16 }}
-              transition={{ duration: 0.65 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -16 }}
+              transition={{ duration: reducedMotion ? 0 : 0.65 }}
             >
               <p className="bw-intro-text" style={{ maxWidth: 640 }}>
                 {story.openingMessage}
@@ -266,6 +276,7 @@ export default function BirthdayWelcome({ book, onFinish }) {
               transition={{ duration: 0.4 }}
             >
               <BirthdayCelebration
+                onPrepareExit={handleCelebrationFadeOut}
                 onEnterComic={handleExitToCover}
                 onReplay={handleReplay}
               />

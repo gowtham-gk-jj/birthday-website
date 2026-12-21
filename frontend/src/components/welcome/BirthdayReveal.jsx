@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
+import { MESSAGE_READ_DURATION } from '../../utils/birthdayIntroDefaults';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 
 const TOP_LETTERS = 'HAPPY BIRTHDAY'.split('');
 const PAPA_LETTERS = 'PAPA!'.split('');
+const LEAD_ENTRANCE_MS = 550;
+const LEAD_EXIT_MS = 550;
+const SPOTLIGHT_ENTRANCE_MS = 1650;
 
 /**
  * Grand Emotional Spotlight Reveal:
@@ -19,39 +23,43 @@ export default function BirthdayReveal({
   onComplete,
 }) {
   const reducedMotion = useReducedMotionPref();
-  const [phase, setPhase] = useState(reducedMotion ? 2 : 0);
+  const [phase, setPhase] = useState(0);
 
   useEffect(() => {
-    if (reducedMotion) {
+    const timers = [];
+
+    if (phase === 0) {
+      const entranceMs = reducedMotion ? 0 : LEAD_ENTRANCE_MS;
+      timers.push(window.setTimeout(() => setPhase(1), entranceMs + MESSAGE_READ_DURATION));
+    } else if (phase === 1) {
+      // Account for phase 0 exit animation under AnimatePresence mode="wait"
+      const entranceMs = reducedMotion ? 0 : LEAD_EXIT_MS + LEAD_ENTRANCE_MS;
+      timers.push(window.setTimeout(() => setPhase(2), entranceMs + MESSAGE_READ_DURATION));
+    } else if (phase === 2) {
       onSpotlightStart?.();
-      const done = window.setTimeout(() => onComplete?.(), 2000);
-      return () => window.clearTimeout(done);
+      if (!reducedMotion) {
+        confetti({
+          particleCount: 95,
+          spread: 80,
+          origin: { y: 0.55 },
+          colors: ['#ffd700', '#ff85c0', '#7dd3fc', '#c4b5fd', '#fff8dc'],
+        });
+        timers.push(
+          window.setTimeout(() => {
+            confetti({ particleCount: 55, angle: 60, spread: 60, origin: { x: 0, y: 0.65 } });
+            confetti({ particleCount: 55, angle: 120, spread: 60, origin: { x: 1, y: 0.65 } });
+          }, 550)
+        );
+      }
+      // Account for phase 1 exit + letter-by-letter spring reveal completion
+      const entranceMs = reducedMotion ? 0 : LEAD_EXIT_MS + SPOTLIGHT_ENTRANCE_MS;
+      timers.push(window.setTimeout(() => onComplete?.(), entranceMs + MESSAGE_READ_DURATION));
     }
 
-    const t1 = window.setTimeout(() => setPhase(1), 1750);
-    const t2 = window.setTimeout(() => {
-      setPhase(2);
-      onSpotlightStart?.();
-      confetti({
-        particleCount: 95,
-        spread: 80,
-        origin: { y: 0.55 },
-        colors: ['#ffd700', '#ff85c0', '#7dd3fc', '#c4b5fd', '#fff8dc'],
-      });
-    }, 3550);
-    const t3 = window.setTimeout(() => {
-      confetti({ particleCount: 55, angle: 60, spread: 60, origin: { x: 0, y: 0.65 } });
-      confetti({ particleCount: 55, angle: 120, spread: 60, origin: { x: 1, y: 0.65 } });
-    }, 4100);
-    const tDone = window.setTimeout(() => onComplete?.(), 6750);
-
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
-      window.clearTimeout(tDone);
+      timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [onComplete, onSpotlightStart, reducedMotion]);
+  }, [phase, onComplete, onSpotlightStart, reducedMotion]);
 
   return (
     <div className="bw-reveal-wrap">
@@ -60,10 +68,12 @@ export default function BirthdayReveal({
           <motion.p
             key="lead1"
             className="bw-reveal-leadin"
-            initial={{ opacity: 0, y: 18 }}
+            data-message-section="reveal-line-1"
+            data-read-duration={MESSAGE_READ_DURATION}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -14 }}
-            transition={{ duration: 0.55 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -14 }}
+            transition={{ duration: reducedMotion ? 0 : LEAD_ENTRANCE_MS / 1000 }}
           >
             {revealLine1}
           </motion.p>
@@ -73,10 +83,12 @@ export default function BirthdayReveal({
           <motion.p
             key="lead2"
             className="bw-reveal-leadin"
-            initial={{ opacity: 0, y: 18 }}
+            data-message-section="reveal-line-2"
+            data-read-duration={MESSAGE_READ_DURATION}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.94 }}
-            transition={{ duration: 0.55 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94 }}
+            transition={{ duration: reducedMotion ? 0 : LEAD_ENTRANCE_MS / 1000 }}
           >
             {revealLine2}
           </motion.p>
@@ -85,7 +97,9 @@ export default function BirthdayReveal({
         {phase === 2 && (
           <motion.div
             key="grand"
-            initial={{ opacity: 0 }}
+            data-message-section="reveal-papa"
+            data-read-duration={MESSAGE_READ_DURATION}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0 }}
             animate={{ opacity: 1 }}
             style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
           >

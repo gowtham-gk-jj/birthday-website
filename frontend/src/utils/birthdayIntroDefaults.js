@@ -1,3 +1,9 @@
+/**
+ * Standardised minimum reading duration (ms) applied AFTER each message's
+ * entrance animation completes. Entrance animation time is never counted.
+ */
+export const MESSAGE_READ_DURATION = 30000;
+
 export const DEFAULT_INTRO_STORY = {
   openingMessage: 'Some people make life more beautiful simply by being part of it...',
   revealLine1: 'Today is not just another day...',

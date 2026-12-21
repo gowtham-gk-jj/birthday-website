@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
+import { MESSAGE_READ_DURATION } from '../../utils/birthdayIntroDefaults';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 
-const AUTO_CELEBRATION_MS = 4500;
+const CELEBRATION_ENTRANCE_MS = 600;
+const EXIT_FADE_LEAD_MS = 4200;
 
-export default function BirthdayCelebration({ onEnterComic, onReplay }) {
+export default function BirthdayCelebration({ onPrepareExit, onEnterComic, onReplay }) {
   const reducedMotion = useReducedMotionPref();
+  const totalDurationMs = (reducedMotion ? 0 : CELEBRATION_ENTRANCE_MS) + MESSAGE_READ_DURATION;
 
   useEffect(() => {
     if (!reducedMotion) {
@@ -18,20 +21,28 @@ export default function BirthdayCelebration({ onEnterComic, onReplay }) {
       });
     }
 
-    // Automatic smooth transition into the existing comic book cover
-    const autoTimer = window.setTimeout(
-      () => onEnterComic?.(),
-      reducedMotion ? 2200 : AUTO_CELEBRATION_MS
+    // Begin smooth music fade-out only during the final seconds of the 30s reading period
+    const fadeTimer = window.setTimeout(
+      () => onPrepareExit?.(),
+      Math.max(0, totalDurationMs - EXIT_FADE_LEAD_MS)
     );
-    return () => window.clearTimeout(autoTimer);
-  }, [onEnterComic, reducedMotion]);
+    // Automatic smooth transition into the existing comic book cover
+    const autoTimer = window.setTimeout(() => onEnterComic?.(), totalDurationMs);
+
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(autoTimer);
+    };
+  }, [onPrepareExit, onEnterComic, reducedMotion, totalDurationMs]);
 
   return (
     <motion.div
       className="bw-celebration-scene"
+      data-message-section="final-celebration"
+      data-read-duration={MESSAGE_READ_DURATION}
       initial={reducedMotion ? false : { opacity: 0, y: 20, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: reducedMotion ? 0 : CELEBRATION_ENTRANCE_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
     >
       <div style={{ fontSize: 'clamp(1.25rem, 3.8vw, 1.8rem)', letterSpacing: '0.25em' }} aria-hidden="true">
         🌸 ⭐ 💖 ⭐ 🌸
@@ -64,7 +75,7 @@ export default function BirthdayCelebration({ onEnterComic, onReplay }) {
             className="bw-progress-fill"
             initial={{ width: '0%' }}
             animate={{ width: '100%' }}
-            transition={{ duration: (reducedMotion ? 2200 : AUTO_CELEBRATION_MS) / 1000, ease: 'linear' }}
+            transition={{ duration: totalDurationMs / 1000, ease: 'linear' }}
           />
         </div>
       </div>

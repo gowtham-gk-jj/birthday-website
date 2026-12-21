@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import FlowerBloom from './FlowerBloom';
-import { DEFAULT_INTRO_STORY } from '../../utils/birthdayIntroDefaults';
+import { DEFAULT_INTRO_STORY, MESSAGE_READ_DURATION } from '../../utils/birthdayIntroDefaults';
 import { useReducedMotionPref } from '../../hooks/useReducedMotionPref';
 
 export const SCENES = [
@@ -35,7 +35,7 @@ export const NICKNAMES = [
 ];
 
 const NICKNAME_DISPLAY_MS = 1600;
-const CHAPTER_MESSAGE_MS = 2700;
+const CHAPTER_MESSAGE_ENTRANCE_MS = 550;
 
 export default function NicknameSequence({
   chapters = DEFAULT_INTRO_STORY.chapters,
@@ -52,6 +52,8 @@ export default function NicknameSequence({
 
   useEffect(() => {
     if (showingChapterMsg) {
+      // Account for previous nickname exit (~650ms max) + reflection card entrance (550ms)
+      const entranceMs = reducedMotion ? 0 : 650 + CHAPTER_MESSAGE_ENTRANCE_MS;
       const msgTimer = window.setTimeout(() => {
         setShowingChapterMsg(false);
         if (index < NICKNAMES.length - 1) {
@@ -59,7 +61,7 @@ export default function NicknameSequence({
         } else {
           onComplete?.();
         }
-      }, reducedMotion ? 1100 : CHAPTER_MESSAGE_MS);
+      }, entranceMs + MESSAGE_READ_DURATION);
       return () => window.clearTimeout(msgTimer);
     }
 
@@ -105,10 +107,12 @@ export default function NicknameSequence({
             <motion.div
               key={`chap-msg-${current.scene}`}
               className="bw-chapter-msg-card"
-              initial={{ opacity: 0, y: 18, scale: 0.94 }}
+              data-message-section={`chapter-${current.scene}`}
+              data-read-duration={MESSAGE_READ_DURATION}
+              initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 18, scale: 0.94 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -14, scale: 0.96 }}
-              transition={{ duration: 0.55 }}
+              exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.96 }}
+              transition={{ duration: reducedMotion ? 0 : CHAPTER_MESSAGE_ENTRANCE_MS / 1000 }}
               style={{ position: 'relative', zIndex: 2 }}
             >
               <p className="bw-chapter-msg-text">{chapterMeta?.message}</p>

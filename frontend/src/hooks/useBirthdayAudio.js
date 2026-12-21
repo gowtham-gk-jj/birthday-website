@@ -13,7 +13,7 @@ export const PIRAI_EXCERPT_PLAN = {
   revealPeak: { start: 72.0, gain: 1.0, fadeMs: 380 },    // 01:12.0 -> soaring chorus climax on spotlight reveal
   letter: { start: null, gain: 0.34, fadeMs: 950 },       // Keeps playing smoothly, ducked softly while reading letter
   gift: { start: 187.2, gain: 0.96, fadeMs: 900 },        // 03:07.2 -> emotional chorus reprise swells as gift opens
-  celebration: { start: null, gain: 0.0, fadeMs: 3800 },  // Smooth fade-out finishing before comic cover appears
+  celebration: { start: null, gain: 0.48, fadeMs: 1200 }, // Plays gently across the 30s celebration; fades out at exit
 };
 
 /**
@@ -112,15 +112,29 @@ export const useBirthdayAudio = () => {
   const ensureDecks = useCallback(() => {
     if (typeof window === 'undefined') return decksRef.current;
     if (!decksRef.current[0]) {
-      const a = new Audio(SONG_URL);
-      a.preload = 'auto';
-      a.loop = false;
-      a.volume = 0;
-      const b = new Audio(SONG_URL);
-      b.preload = 'auto';
-      b.loop = false;
-      b.volume = 0;
-      decksRef.current = [a, b];
+      const makeDeck = () => {
+        const audio = new Audio(SONG_URL);
+        audio.preload = 'auto';
+        audio.loop = false;
+        audio.volume = 0;
+        // If a long 30s message outlives the end of the file, smoothly restart the current excerpt
+        audio.addEventListener('ended', () => {
+          if (!mountedRef.current || userMutedRef.current) return;
+          const idx = decksRef.current.indexOf(audio);
+          if (idx !== activeDeckIdxRef.current) return;
+          const stage = activeStageRef.current;
+          const fallbackStart =
+            PIRAI_EXCERPT_PLAN[stage]?.start ?? (stage === 'letter' ? 72.0 : stage === 'celebration' ? 187.2 : 24.5);
+          try {
+            audio.currentTime = fallbackStart;
+            audio.play().catch(() => {});
+          } catch {
+            // Ignore seek failure
+          }
+        });
+        return audio;
+      };
+      decksRef.current = [makeDeck(), makeDeck()];
     }
     return decksRef.current;
   }, []);
